@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#761c2a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Atelier Mot</title>
+<link rel="icon" type="image/jpeg" href="atelier-mot-icon.jpeg">
+<link rel="apple-touch-icon" href="atelier-mot-icon.jpeg">
+
+<style>
+  :root {
+    --cm-bordeaux: #761c2a;
+    --cm-forest: #224e38;
+    --cm-cream: #faf4ea;
+    --cm-paper: #fffcf7;
+    --cm-espresso: #382a24;
+    --cm-gold: #c49a5c;
+    --tm-navy: #183153;
+    --tm-blue: #0055a4;
+    --tm-red: #ef4135;
+    --tm-bg: #f4f6fa;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", sans-serif;
+    background-color: var(--cm-cream);
+    color: var(--cm-espresso);
+    transition: background-color 0.25s;
+  }
+  body.mode-touche { background-color: var(--tm-bg); color: #1e232d; }
+
+  /* 最上部3色リボン */
+  .ribbon { display: flex; height: 5px; width: 100%; }
+  .ribbon div { flex: 1; }
+  .mode-carte .r1 { background: var(--cm-bordeaux); }
+  .mode-carte .r2 { background: var(--cm-gold); }
+  .mode-carte .r3 { background: var(--cm-forest); }
+  .mode-touche .r1 { background: var(--tm-blue); }
+  .mode-touche .r2 { background: #ffffff; }
+  .mode-touche .r3 { background: var(--tm-red); }
+
+  /* ヘッダー＆タブバー */
+  header {
+    padding: 10px 12px 6px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .top-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .btn-csv {
+    background: var(--cm-bordeaux); color: #fff; border: none;
+    padding: 9px 14px; border-radius: 10px; font-weight: bold; font-size: 13px;
+    cursor: pointer; white-space: nowrap;
+  }
+  .mode-touche .btn-csv { background: var(--tm-navy); }
+  .tabs { display: flex; gap: 6px; flex: 1; justify-content: flex-end; }
+  .tab-btn {
+    padding: 9px 12px; border-radius: 10px; font-weight: bold; font-size: 13px;
+    border: 1.5px solid #ccc; background: #fff; cursor: pointer;
+  }
+  .tab-btn.active-cm { background: var(--cm-bordeaux); color: #fff; border-color: var(--cm-bordeaux); }
+  .tab-btn.active-tm { background: var(--tm-navy); color: #fff; border-color: var(--tm-navy); }
+
+  /* コントロールバー */
+  .sub-bar {
+    display: flex; flex-wrap: wrap; gap: 6px; padding: 8px;
+    background: rgba(0,0,0,0.04); border-radius: 12px;
+  }
+  select, .ctrl-btn {
+    padding: 7px 10px; border-radius: 8px; border: 1px solid #d0c8be;
+    background: #fff; font-size: 12.5px; font-weight: bold; color: inherit;
+  }
+  .ctrl-btn.on { background: #f7e8c6; border-color: var(--cm-bordeaux); color: var(--cm-bordeaux); }
+  .ctrl-btn.danger { background: #ffe8e6; border-color: var(--tm-red); color: var(--tm-red); }
+
+  .status-line {
+    padding: 2px 14px; font-size: 12px; font-weight: bold;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .progress-wrap {
+    margin: 4px 12px 10px; height: 7px; background: rgba(0,0,0,0.1); border-radius: 4px; overflow: hidden;
+  }
+  .progress-fill { height: 100%; width: 0%; background: var(--cm-bordeaux); transition: width 0.2s; }
+  .mode-touche .progress-fill { background: var(--tm-blue); }
+
+  main { padding: 0 12px 24px; max-width: 640px; margin: 0 auto; }
+  .hidden { display: none !important; }
+
+  /* カードデザイン */
+  .card-main {
+    background: var(--cm-paper); border-radius: 16px; overflow: hidden;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.07); border: 1px solid #e5dccf;
+    margin-bottom: 12px;
+  }
+  .card-head {
+    background: var(--cm-bordeaux); color: #fff; padding: 14px 16px 16px;
+    text-align: center; position: relative;
+  }
+  .mode-touche .card-head { background: var(--tm-navy); }
+  .card-head.flash { background: #107c41 !important; transition: background 0.15s; }
+  .meta-row {
+    display: flex; justify-content: space-between; font-size: 11.5px;
+    color: #f5e0b9; margin-bottom: 6px; min-height: 16px;
+  }
+  .mode-touche .meta-row { color: #bae6fd; }
+  .combo-tag { color: #ffd700; font-weight: bold; }
+  .word-text {
+    font-family: Georgia, serif; font-size: 26px; font-weight: bold;
+    line-height: 1.25; word-break: break-word;
+  }
+  .word-text.jp-q { font-family: inherit; font-size: 20px; }
+  .phonetic-text { font-size: 13.5px; color: #f5e0b9; margin-top: 4px; min-height: 18px; }
+  .mode-touche .phonetic-text { color: #bed7fa; }
+
+  .card-body {
+    padding: 16px; min-height: 76px; display: flex; align-items: center; justify-content: center;
+    text-align: center; font-size: 18px; font-weight: bold; color: var(--cm-forest);
+  }
+
+  .card-example {
+    background: var(--cm-paper); border-radius: 14px; padding: 14px 16px;
+    border: 1px solid #e5dccf; border-left: 5px solid var(--cm-forest);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 14px; min-height: 96px;
+  }
+  .mode-touche .card-example { background: #fff; border-color: #dce2ec; border-left-color: var(--tm-blue); }
+  .ex-fr { font-family: Georgia, serif; font-size: 16px; font-weight: bold; color: var(--cm-bordeaux); margin-bottom: 8px; line-height: 1.4; }
+  .mode-touche .ex-fr { color: var(--tm-navy); }
+  .ex-jp { font-size: 14px; color: #4b5563; line-height: 1.4; }
+
+  /* 下部ボタン群 */
+  .action-grid {
+    display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 8px; margin-bottom: 8px;
+  }
+  .voice-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .big-btn {
+    padding: 14px 8px; border-radius: 14px; border: 1.5px solid #d5c8b8;
+    background: var(--cm-paper); font-size: 14.5px; font-weight: bold;
+    color: var(--cm-espresso); cursor: pointer;
+  }
+  .big-btn.primary { background: var(--cm-bordeaux); color: #fff; border-color: var(--cm-bordeaux); }
+  .big-btn.voice { color: var(--cm-forest); }
+  .big-btn:active { transform: scale(0.97); }
+
+  /* Touche-Mot 選択肢・タイピング */
+  .choices { display: flex; flex-direction: column; gap: 9px; margin-bottom: 12px; }
+  .choice-btn {
+    width: 100%; text-align: left; padding: 14px 16px; border-radius: 13px;
+    border: 1.5px solid #cbd5e1; background: #fff; font-size: 15.5px;
+    color: #1e293b; cursor: pointer; line-height: 1.3;
+  }
+  .choice-btn.fr-font { font-family: Georgia, serif; font-size: 17px; }
+  .choice-btn.correct { background: #d4f4dd; border-color: #22c55e; font-weight: bold; }
+  .choice-btn.wrong { background: #fee2e2; border-color: var(--tm-red); }
+
+  .typing-box {
+    background: #fff; padding: 14px; border-radius: 14px; border: 1px solid #cbd5e1; margin-bottom: 12px;
+  }
+  .typing-input {
+    width: 100%; padding: 12px; font-family: Georgia, serif; font-size: 20px;
+    border: 2px solid #94a3b8; border-radius: 10px; margin: 8px 0 10px;
+  }
+  .typing-input.correct { background: #d4f4dd; border-color: #22c55e; }
+  .typing-input.wrong { background: #fee2e2; border-color: var(--tm-red); }
+  .typing-btns { display: flex; gap: 8px; }
+  .typing-btns button {
+    flex: 1; padding: 11px; border-radius: 10px; font-weight: bold; font-size: 14px; border: none; cursor: pointer;
+  }
+  .btn-submit { background: var(--tm-blue); color: #fff; }
+  .btn-hint { background: #e2e8f0; color: var(--tm-navy); }
+
+  .result-bar {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    min-height: 36px; margin-bottom: 8px; font-weight: bold; font-size: 15px;
+  }
+  .res-ok { color: #15803d; }
+  .res-ng { color: var(--tm-red); }
+</style>
+</head>
+<body class="mode-carte">
+  <div class="ribbon"><div class="r1"></div><div class="r2"></div><div class="r3"></div></div>
+
+  <header>
+    <div class="top-row">
+      <button class="btn-csv" onclick="document.getElementById('csvInput').click()">📂 CSV読込</button>
+      <input type="file" id="csvInput" accept=".csv,.txt" class="hidden" onchange="handleCsvUpload(event)">
+      <div class="tabs">
+        <button id="tabCarte" class="tab-btn active-cm" onclick="switchTab('carte')">📖 Carte-Mot</button>
+        <button id="tabTouche" class="tab-btn" onclick="switchTab('touche')">✏️ Touche-Mot</button>
+      </div>
+    </div>
+
+    <!-- Carte-Mot サブバー -->
+    <div id="subCarte" class="sub-bar">
+      <select id="cmPos" onchange="cmApplyFilter()"></select>
+      <button class="ctrl-btn" onclick="cmOpenSearch()">🔍 検索</button>
+      <button class="ctrl-btn" onclick="cmShuffle()">🎲 並替</button>
+      <button id="cmBtnSlow" class="ctrl-btn" onclick="cmToggleSlow()">🐢 0.5倍</button>
+      <select id="cmAutoMode">
+        <option value="ex">連続: 例文</option>
+        <option value="word">連続: 単語</option>
+      </select>
+      <button id="cmBtnAuto" class="ctrl-btn" onclick="cmToggleAuto()">▶ 連続</button>
+    </div>
+
+    <!-- Touche-Mot サブバー -->
+    <div id="subTouche" class="sub-bar hidden">
+      <select id="tmPos" onchange="tmApplyFilter()"></select>
+      <button id="tmBtnReview" class="ctrl-btn" onclick="tmToggleReview()">🔥 復習(0)</button>
+      <button id="tmBtnDir" class="ctrl-btn" onclick="tmToggleDir()">仏➔日</button>
+      <button id="tmBtnInput" class="ctrl-btn" onclick="tmToggleInput()">4択</button>
+      <button id="tmBtnLimit" class="ctrl-btn" onclick="tmCycleLimit()">10問</button>
+      <button class="ctrl-btn" onclick="tmSpeakCurrentWord()">🔊 単語</button>
+    </div>
+  </header>
+
+  <div class="status-line">
+    <span id="statusText">「📂 CSV読込」からファイルを選択してください</span>
+  </div>
+  <div class="progress-wrap"><div id="progressFill" class="progress-fill"></div></div>
+
+  <main>
+    <!-- ==================== Carte-Mot 画面 ==================== -->
+    <section id="viewCarte">
+      <div class="card-main">
+        <div class="card-head">
+          <div class="meta-row"><span id="cmPosBadge"></span><span></span></div>
+          <div id="cmWord" class="word-text">Bonjour !</div>
+          <div id="cmPhonetic" class="phonetic-text"></div>
+        </div>
+        <div id="cmTrans" class="card-body"></div>
+      </div>
+
+      <div class="card-example">
+        <div id="cmExFr" class="ex-fr"></div>
+        <div id="cmExJp" class="ex-jp"></div>
+      </div>
+
+      <div class="action-grid">
+        <button class="big-btn" onclick="cmPrev()">◀ 前へ</button>
+        <button class="big-btn primary" onclick="cmShowAnswer()">💡 答え</button>
+        <button class="big-btn" onclick="cmNext()">次へ ▶</button>
+      </div>
+      <div class="voice-grid">
+        <button class="big-btn voice" onclick="cmSpeakWord()">🔊 単語音声</button>
+        <button class="big-btn voice" onclick="cmSpeakEx()">🔊 例文音声</button>
+      </div>
+    </section>
+
+    <!-- ==================== Touche-Mot 画面 ==================== -->
+    <section id="viewTouche" class="hidden">
+      <div class="card-main">
+        <div id="tmCardHead" class="card-head">
+          <div class="meta-row"><span id="tmPosBadge"></span><span id="tmCombo" class="combo-tag"></span></div>
+          <div id="tmQuestion" class="word-text">Bonjour !</div>
+          <div id="tmPhonetic" class="phonetic-text"></div>
+        </div>
+      </div>
+
+      <div id="tmChoicesBox" class="choices">
+        <button class="choice-btn" onclick="tmCheckChoice(0)">1. ---</button>
+        <button class="choice-btn" onclick="tmCheckChoice(1)">2. ---</button>
+        <button class="choice-btn" onclick="tmCheckChoice(2)">3. ---</button>
+        <button class="choice-btn" onclick="tmCheckChoice(3)">4. ---</button>
+      </div>
+
+      <div id="tmTypingBox" class="typing-box hidden">
+        <div style="font-size:12.5px; color:#555;">フランス語のスペルを入力（アクサン無しもOK）：</div>
+        <input type="text" id="tmTypingInput" class="typing-input" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <div class="typing-btns">
+          <button id="tmBtnSubmit" class="btn-submit" onclick="tmCheckTyping()">回答する</button>
+          <button id="tmBtnHint" class="btn-hint" onclick="tmHintTyping()">💡 1文字ヒント</button>
+        </div>
+      </div>
+
+      <div class="result-bar">
+        <span id="tmResultText"></span>
+        <div id="tmExVoiceBtns" class="hidden" style="display:flex; gap:6px;">
+          <button class="ctrl-btn" onclick="tmSpeakEx()">🔊 例文</button>
+          <button id="tmBtnSlowEx" class="ctrl-btn" onclick="tmToggleSlowEx()">🐢 0.5倍</button>
+        </div>
+      </div>
+
+      <div id="tmExampleCard" class="card-example hidden" onclick="if(tmWaiting) tmNextQuestion()">
+        <div id="tmExFr" class="ex-fr"></div>
+        <div id="tmExJp" class="ex-jp"></div>
+      </div>
+    </section>
+  </main>
+<script>
+let allWords = [];
+let activeTab = 'carte';
+
+// Carte-Mot 状態
+let cmList = [];
+let cmIdx = 0;
+let cmSlow = false;
+let cmAuto = false;
+let cmAutoStage = 0; // 0: fr, 1: ja
+let cmTimer = null;
+
+// Touche-Mot 状態
+let tmList = [];
+let tmWrong = new Set();
+let tmCurrent = null;
+let tmWaiting = false;
+let tmReview = false;
+let tmJpToFr = false;
+let tmTyping = false;
+let tmSlowEx = false;
+let tmLimit = 10;
+let tmAnswered = 0;
+let tmCorrect = 0;
+let tmCombo = 0;
+
+const POS_LIST = ["品詞: すべて", "名詞(すべて)", "名詞(男)", "名詞(女)", "動詞", "形容詞", "副詞", "熟語・表現", "その他"];
+
+window.onload = () => {
+  initPosSelect('cmPos');
+  initPosSelect('tmPos');
+
+  document.getElementById('tmTypingInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (tmWaiting) tmNextQuestion();
+      else tmCheckTyping();
+    }
+  });
+
+  // 前回スマホ内に保存したCSVがあれば自動復元
+  const saved = localStorage.getItem('atelier_mot_csv');
+  if (saved) {
+    parseAndLoadCsv(saved, true);
+  }
+};
+
+function initPosSelect(id) {
+  const sel = document.getElementById(id);
+  POS_LIST.forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p; opt.textContent = p;
+    sel.appendChild(opt);
+  });
+}
+
+function switchTab(tab) {
+  stopAutoPlay();
+  speechSynthesis.cancel();
+  activeTab = tab;
+
+  document.body.className = (tab === 'carte') ? 'mode-carte' : 'mode-touche';
+  document.getElementById('tabCarte').className = 'tab-btn' + (tab === 'carte' ? ' active-cm' : '');
+  document.getElementById('tabTouche').className = 'tab-btn' + (tab === 'touche' ? ' active-tm' : '');
+
+  document.getElementById('subCarte').classList.toggle('hidden', tab !== 'carte');
+  document.getElementById('subTouche').classList.toggle('hidden', tab !== 'touche');
+  document.getElementById('viewCarte').classList.toggle('hidden', tab !== 'carte');
+  document.getElementById('viewTouche').classList.toggle('hidden', tab !== 'touche');
+
+  if (tab === 'carte') cmUpdateStatus();
+  else tmUpdateStatus();
+}
+
+// ==========================================
+// 音声合成（Android Chrome 対応）
+// ==========================================
+function speakText(text, lang, slow = false, onEndCallback = null) {
+  if (!text) {
+    if (onEndCallback) setTimeout(onEndCallback, 500);
+    return;
+  }
+  speechSynthesis.cancel();
+  const uttr = new SpeechSynthesisUtterance(text);
+  uttr.lang = lang;
+  uttr.rate = slow ? 0.6 : 1.0;
+
+  let finished = false;
+  const done = () => {
+    if (finished) return;
+    finished = true;
+    if (onEndCallback) onEndCallback();
+  };
+  uttr.onend = done;
+  uttr.onerror = done;
+
+  speechSynthesis.speak(uttr);
+  // Androidで稀にonendが発火しない場合の安全タイマー
+  const fallbackMs = Math.max(2000, text.length * (slow ? 180 : 110) + 1200);
+  setTimeout(done, fallbackMs);
+}
+
+// ==========================================
+// CSV読み込み＆自動保存
+// ==========================================
+function handleCsvUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const text = ev.target.result;
+    parseAndLoadCsv(text, false);
+    try { localStorage.setItem('atelier_mot_csv', text); } catch(err) {}
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
+function parseCsvLine(line) {
+  const semiCount = (line.match(/;/g) || []).length;
+  const sep = (semiCount >= 4 && !line.includes('",')) ? ';' : ',';
+  const res = [];
+  let cur = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') inQ = !inQ;
+    else if (c === sep && !inQ) { res.push(cur.trim()); cur = ''; }
+    else cur += c;
+  }
+  res.push(cur.trim());
+  return res;
+}
+
+function parseAndLoadCsv(text, isAutoRestore) {
+  stopAutoPlay();
+  speechSynthesis.cancel();
+  const lines = text.split(/\r?\n/);
+  const loaded = [];
+  for (const line of lines) {
+    if (!line.trim()) continue;
+    const cols = parseCsvLine(line);
+    if (cols.length >= 2 && cols[0]) {
+      if (loaded.length === 0 && (cols[0].toLowerCase() === 'french' || cols[0] === '単語')) continue;
+      loaded.push({
+        fr: cols[0],
+        jp: cols[1],
+        exFr: cols[2] || '',
+        exJp: cols[3] || '',
+        ph: cols[4] || '',
+        pos: cols[5] || ''
+      });
+    }
+  }
+  if (loaded.length === 0) {
+    if (!isAutoRestore) alert('読み込める単語データが見つかりませんでした。');
+    return;
+  }
+  allWords = loaded;
+  document.getElementById('cmPos').value = '品詞: すべて';
+  document.getElementById('tmPos').value = '品詞: すべて';
+  cmApplyFilter();
+
+  tmWrong.clear();
+  tmReview = false;
+  tmAnswered = 0; tmCorrect = 0; tmCombo = 0;
+  document.getElementById('tmCombo').textContent = '';
+  tmApplyFilter();
+}
+
+function matchPos(w, sel) {
+  if (!sel || sel === '品詞: すべて') return true;
+  const p = (w.pos || '').trim();
+  if (sel === '名詞(すべて)') return p.startsWith('名詞');
+  if (sel === 'その他') return p !== '' && !p.startsWith('名詞') && !['動詞','形容詞','副詞','熟語・表現'].includes(p);
+  return p === sel;
+}
+
+function removeAccents(str) {
+  return (str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+// ==========================================
+// Carte-Mot ロジック
+// ==========================================
+function cmApplyFilter() {
+  stopAutoPlay();
+  const sel = document.getElementById('cmPos').value;
+  const filtered = allWords.filter(w => matchPos(w, sel));
+  if (filtered.length === 0 && allWords.length > 0) {
+    alert(`「${sel}」に該当する単語がありません。`);
+    document.getElementById('cmPos').value = '品詞: すべて';
+    return;
+  }
+  cmList = filtered;
+  cmIdx = 0;
+  cmShowWord();
+}
+
+function cmShowWord() {
+  if (cmList.length === 0) return;
+  const cur = cmList[cmIdx];
+  document.getElementById('cmPosBadge').textContent = cur.pos ? `🏷 ${cur.pos}` : '';
+  document.getElementById('cmWord').textContent = cur.fr;
+  document.getElementById('cmPhonetic').textContent = cur.ph;
+  document.getElementById('cmExFr').textContent = cur.exFr;
+  document.getElementById('cmTrans').textContent = '';
+  document.getElementById('cmExJp').textContent = '';
+  cmUpdateStatus();
+}
+
+function cmUpdateStatus() {
+  if (activeTab !== 'carte') return;
+  if (cmList.length === 0) {
+    document.getElementById('statusText').textContent = '「📂 CSV読込」からファイルを選択してください';
+    document.getElementById('progressFill').style.width = '0%';
+    return;
+  }
+  const pct = ((cmIdx + 1) / cmList.length) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  const autoTag = cmAuto ? ' ｜ ▶ 連続再生中' : '';
+  document.getElementById('statusText').textContent = `単語カード：${cmIdx + 1} / ${cmList.length} 枚目${autoTag}`;
+}
+
+function cmShowAnswer() {
+  if (cmList.length === 0) return;
+  const cur = cmList[cmIdx];
+  document.getElementById('cmTrans').textContent = cur.jp;
+  document.getElementById('cmExJp').textContent = cur.exJp;
+}
+
+function cmPrev() {
+  if (cmList.length === 0) return;
+  speechSynthesis.cancel();
+  if (cmIdx > 0) { cmIdx--; cmShowWord(); }
+}
+
+function cmNext() {
+  if (cmList.length === 0) return;
+  speechSynthesis.cancel();
+  if (cmIdx < cmList.length - 1) { cmIdx++; cmShowWord(); }
+}
+
+function cmShuffle() {
+  if (cmList.length === 0) return;
+  for (let i = cmList.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cmList[i], cmList[j]] = [cmList[j], cmList[i]];
+  }
+  cmIdx = 0;
+  cmShowWord();
+  document.getElementById('statusText').textContent = `🎲 ${cmList.length}枚をランダムに並び替えました！`;
+}
+
+function cmToggleSlow() {
+  cmSlow = !cmSlow;
+  const btn = document.getElementById('cmBtnSlow');
+  btn.textContent = cmSlow ? '🐢 ON' : '🐢 0.5倍';
+  btn.classList.toggle('on', cmSlow);
+}
+
+function cmSpeakWord() {
+  if (cmList.length === 0) return;
+  speakText(cmList[cmIdx].fr, 'fr-FR', cmSlow);
+}
+
+function cmSpeakEx() {
+  if (cmList.length === 0) return;
+  const cur = cmList[cmIdx];
+  speakText(cur.exFr || cur.fr, 'fr-FR', cmSlow);
+}
+
+function cmToggleAuto() {
+  if (cmAuto) { stopAutoPlay(); return; }
+  if (cmList.length === 0) { alert('CSVファイルを先に読み込んでください。'); return; }
+  cmAuto = true;
+  cmAutoStage = 0;
+  const btn = document.getElementById('cmBtnAuto');
+  btn.textContent = '■ 停止';
+  btn.classList.add('danger');
+  cmRunAutoStep();
+}
+
+function stopAutoPlay() {
+  cmAuto = false;
+  clearTimeout(cmTimer);
+  const btn = document.getElementById('cmBtnAuto');
+  if (btn) { btn.textContent = '▶ 連続'; btn.classList.remove('danger'); }
+  if (activeTab === 'carte') cmUpdateStatus();
+}
+
+function cmRunAutoStep() {
+  if (!cmAuto || cmList.length === 0) return;
+  const wordOnly = (document.getElementById('cmAutoMode').value === 'word');
+  const cur = cmList[cmIdx];
+
+  if (cmAutoStage === 0) {
+    cmShowWord();
+    const frTxt = (!wordOnly && cur.exFr) ? cur.exFr : cur.fr;
+    speakText(frTxt, 'fr-FR', cmSlow, () => {
+      if (!cmAuto) return;
+      cmAutoStage = 1;
+      cmTimer = setTimeout(cmRunAutoStep, wordOnly ? 650 : 900);
+    });
+  } else {
+    cmShowAnswer();
+    const jaTxt = (!wordOnly && cur.exJp) ? cur.exJp : cur.jp;
+    speakText(jaTxt, 'ja-JP', false, () => {
+      if (!cmAuto) return;
+      cmAutoStage = 0;
+      cmIdx = (cmIdx < cmList.length - 1) ? cmIdx + 1 : 0;
+      cmTimer = setTimeout(cmRunAutoStep, wordOnly ? 750 : 1000);
+    });
+  }
+}
+
+function cmOpenSearch() {
+  if (allWords.length === 0) { alert('CSVファイルを先に読み込んでください。'); return; }
+  stopAutoPlay();
+  const q = prompt('検索したいフランス語 または 日本語を入力してください（アクサン無しもOK）：');
+  if (!q || !q.trim()) return;
+  const normQ = removeAccents(q.trim()).toLowerCase();
+  const found = allWords.find(w =>
+    removeAccents(w.fr).toLowerCase().includes(normQ) ||
+    w.jp.toLowerCase().includes(normQ)
+  );
+  if (!found) { alert('該当する単語が見つかりませんでした。'); return; }
+  if (!cmList.includes(found)) {
+    document.getElementById('cmPos').value = '品詞: すべて';
+    cmList = [...allWords];
+  }
+  cmIdx = cmList.indexOf(found);
+  cmShowWord();
+  document.getElementById('statusText').textContent = `🔍 検索移動：${cmIdx + 1} / ${cmList.length} 枚目`;
+}
+
+// ==========================================
+// Touche-Mot ロジック
+// ==========================================
+function tmApplyFilter() {
+  const sel = document.getElementById('tmPos').value;
+  const src = tmReview ? Array.from(tmWrong) : allWords;
+  const filtered = src.filter(w => matchPos(w, sel));
+  if (filtered.length === 0 && allWords.length > 0) {
+    alert(`「${sel}」に該当する単語がありません。`);
+    document.getElementById('tmPos').value = '品詞: すべて';
+    return;
+  }
+  tmList = filtered;
+  tmAnswered = 0; tmCorrect = 0;
+  tmUpdateStatus();
+  if (tmList.length > 0 && allWords.length >= 4) tmNextQuestion();
+}
+
+function tmToggleReview() {
+  if (!tmReview) {
+    if (tmWrong.size === 0) { alert('現在、間違えた単語はありません！'); return; }
+    tmReview = true;
+  } else tmReview = false;
+  tmApplyFilter();
+}
+
+function tmToggleDir() {
+  tmJpToFr = !tmJpToFr;
+  document.getElementById('tmBtnDir').textContent = tmJpToFr ? '日➔仏' : '仏➔日';
+  tmNextQuestion();
+}
+
+function tmToggleInput() {
+  tmTyping = !tmTyping;
+  document.getElementById('tmBtnInput').textContent = tmTyping ? 'タイピング' : '4択';
+  document.getElementById('tmChoicesBox').classList.toggle('hidden', tmTyping);
+  document.getElementById('tmTypingBox').classList.toggle('hidden', !tmTyping);
+  if (tmTyping && !tmJpToFr) {
+    tmJpToFr = true;
+    document.getElementById('tmBtnDir').textContent = '日➔仏';
+  }
+  tmNextQuestion();
+}
+
+function tmCycleLimit() {
+  tmLimit = (tmLimit === 10) ? 20 : (tmLimit === 20 ? 0 : 10);
+  document.getElementById('tmBtnLimit').textContent = tmLimit === 0 ? '無制限' : `${tmLimit}問`;
+  tmAnswered = 0; tmCorrect = 0;
+  tmUpdateStatus();
+}
+
+function tmToggleSlowEx() {
+  tmSlowEx = !tmSlowEx;
+  const btn = document.getElementById('tmBtnSlowEx');
+  btn.textContent = tmSlowEx ? '🐢 ON' : '🐢 0.5倍';
+  btn.classList.toggle('on', tmSlowEx);
+  if (tmCurrent) tmSpeakEx();
+}
+
+function tmSpeakCurrentWord() {
+  if (tmCurrent) speakText(tmCurrent.fr, 'fr-FR', false);
+}
+
+function tmSpeakEx() {
+  if (tmCurrent && tmCurrent.exFr) speakText(tmCurrent.exFr, 'fr-FR', tmSlowEx);
+}
+
+function tmUpdateStatus() {
+  const revBtn = document.getElementById('tmBtnReview');
+  revBtn.textContent = tmReview ? `📖 全単語(${allWords.length})` : `🔥 復習(${tmWrong.size})`;
+  revBtn.classList.toggle('danger', tmReview);
+
+  if (activeTab !== 'touche') return;
+  if (allWords.length < 4) {
+    document.getElementById('statusText').textContent = '「📂 CSV読込」から4語以上のCSVを選択してください';
+    document.getElementById('progressFill').style.width = '0%';
+    return;
+  }
+  const mode = tmReview ? '【苦手復習】' : '【通常】';
+  if (tmLimit > 0) {
+    const pct = Math.min(tmAnswered / tmLimit, 1) * 100;
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('statusText').textContent = `${mode} ${tmAnswered}/${tmLimit}問（正解:${tmCorrect}）｜苦手:${tmWrong.size}語`;
+  } else {
+    document.getElementById('progressFill').style.width = '0%';
+    document.getElementById('statusText').textContent = `${mode} 回答:${tmAnswered}問（正解:${tmCorrect}）｜苦手:${tmWrong.size}語`;
+  }
+}
+
+function tmNextQuestion() {
+  if (allWords.length < 4) return;
+  if (tmLimit > 0 && tmAnswered >= tmLimit) {
+    const rate = Math.round((tmCorrect / tmLimit) * 100);
+    const cont = confirm(`お疲れ様でした！${tmLimit}問セット完了です。\n正解：${tmCorrect}/${tmLimit}問（正答率 ${rate}%）\n続けて次の${tmLimit}問に挑戦しますか？`);
+    tmAnswered = 0; tmCorrect = 0; tmUpdateStatus();
+    if (!cont) return;
+  }
+  if (tmList.length === 0) {
+    if (tmReview) {
+      alert('🎉 苦手な単語をすべて克服しました！通常モードに戻ります。');
+      tmReview = false;
+      tmApplyFilter();
+    }
+    return;
+  }
+
+  tmWaiting = false;
+  document.getElementById('tmResultText').textContent = '';
+  document.getElementById('tmExampleCard').classList.add('hidden');
+  document.getElementById('tmExVoiceBtns').classList.add('hidden');
+
+  tmCurrent = tmList[Math.floor(Math.random() * tmList.length)];
+  document.getElementById('tmPosBadge').textContent = tmCurrent.pos ? `🏷 ${tmCurrent.pos}` : '';
+
+  const qEl = document.getElementById('tmQuestion');
+  if (tmJpToFr) {
+    qEl.textContent = tmCurrent.jp;
+    qEl.classList.add('jp-q');
+    document.getElementById('tmPhonetic').textContent = '';
+  } else {
+    qEl.textContent = tmCurrent.fr;
+    qEl.classList.remove('jp-q');
+    document.getElementById('tmPhonetic').textContent = tmCurrent.ph;
+  }
+
+  if (!tmTyping) {
+    const correctAns = tmJpToFr ? tmCurrent.fr : tmCurrent.jp;
+    let pool = allWords
+      .filter(w => tmCurrent.pos && w.pos === tmCurrent.pos)
+      .map(w => tmJpToFr ? w.fr : w.jp)
+      .filter(t => t !== correctAns);
+    pool = [...new Set(pool)].sort(() => Math.random() - 0.5).slice(0, 3);
+
+    if (pool.length < 3) {
+      const extra = [...new Set(allWords.map(w => tmJpToFr ? w.fr : w.jp))]
+        .filter(t => t !== correctAns && !pool.includes(t))
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 3 - pool.length);
+      pool = pool.concat(extra);
+    }
+
+    const opts = [...pool, correctAns].sort(() => Math.random() - 0.5);
+    const btns = document.querySelectorAll('#tmChoicesBox .choice-btn');
+    btns.forEach((b, i) => {
+      b.textContent = `${i + 1}.  ${opts[i]}`;
+      b.dataset.val = opts[i];
+      b.className = 'choice-btn' + (tmJpToFr ? ' fr-font' : '');
+    });
+  } else {
+    const inp = document.getElementById('tmTypingInput');
+    inp.value = '';
+    inp.disabled = false;
+    inp.className = 'typing-input';
+    document.getElementById('tmBtnSubmit').disabled = false;
+    document.getElementById('tmBtnHint').disabled = false;
+    inp.focus();
+  }
+
+  if (!tmJpToFr && activeTab === 'touche') {
+    speakText(tmCurrent.fr, 'fr-FR', false);
+  }
+}
+
+function tmCheckChoice(idx) {
+  if (tmWaiting) { tmNextQuestion(); return; }
+  const btns = document.querySelectorAll('#tmChoicesBox .choice-btn');
+  const correctAns = tmJpToFr ? tmCurrent.fr : tmCurrent.jp;
+  const chosen = btns[idx].dataset.val;
+  const ok = (chosen === correctAns);
+
+  if (ok) {
+    btns[idx].classList.add('correct');
+  } else {
+    btns[idx].classList.add('wrong');
+    btns.forEach(b => { if (b.dataset.val === correctAns) b.classList.add('correct'); });
+  }
+  tmProcessResult(ok, correctAns);
+}
+
+function tmHintTyping() {
+  if (!tmCurrent) return;
+  const inp = document.getElementById('tmTypingInput');
+  const len = inp.value.length;
+  if (len < tmCurrent.fr.length) {
+    inp.value = tmCurrent.fr.substring(0, len + 1);
+  }
+  inp.focus();
+}
+
+function tmCheckTyping() {
+  if (tmWaiting) { tmNextQuestion(); return; }
+  const inp = document.getElementById('tmTypingInput');
+  const ok = removeAccents(inp.value.trim()).toLowerCase() === removeAccents(tmCurrent.fr.trim()).toLowerCase();
+  inp.disabled = true;
+  document.getElementById('tmBtnSubmit').disabled = true;
+  document.getElementById('tmBtnHint').disabled = true;
+  inp.classList.add(ok ? 'correct' : 'wrong');
+  tmProcessResult(ok, tmCurrent.fr);
+}
+
+function tmProcessResult(ok, correctAns) {
+  tmWaiting = true;
+  tmAnswered++;
+  const resEl = document.getElementById('tmResultText');
+
+  if (ok) {
+    tmCorrect++;
+    tmCombo++;
+    resEl.textContent = '⭕ 正解！（タップで次へ）';
+    resEl.className = 'res-ok';
+    if (tmCombo >= 2) document.getElementById('tmCombo').textContent = `✨ ${tmCombo} COMBO!`;
+    const head = document.getElementById('tmCardHead');
+    head.classList.add('flash');
+    setTimeout(() => head.classList.remove('flash'), 250);
+    if (tmReview && tmWrong.has(tmCurrent)) {
+      tmWrong.delete(tmCurrent);
+      tmList = tmList.filter(w => w !== tmCurrent);
+    }
+  } else {
+    tmCombo = 0;
+    document.getElementById('tmCombo').textContent = '';
+    resEl.textContent = `❌ 正解：${correctAns}`;
+    resEl.className = 'res-ng';
+    tmWrong.add(tmCurrent);
+  }
+  tmUpdateStatus();
+
+  const hasEx = !!tmCurrent.exFr;
+  if (hasEx) {
+    document.getElementById('tmExFr').textContent = tmCurrent.exFr;
+    document.getElementById('tmExJp').textContent = `→ ${tmCurrent.exJp}`;
+    document.getElementById('tmExampleCard').classList.remove('hidden');
+    document.getElementById('tmExVoiceBtns').classList.remove('hidden');
+  }
+
+  if (tmJpToFr) {
+    document.getElementById('tmPhonetic').textContent = tmCurrent.ph;
+    speakText(tmCurrent.fr, 'fr-FR', false, () => {
+      if (tmWaiting && hasEx && activeTab === 'touche') {
+        setTimeout(() => { if (tmWaiting) speakText(tmCurrent.exFr, 'fr-FR', tmSlowEx); }, 400);
+      }
+    });
+  } else if (hasEx) {
+    speakText(tmCurrent.exFr, 'fr-FR', tmSlowEx);
+  }
+}
+</script>
+</body>
+</html>
