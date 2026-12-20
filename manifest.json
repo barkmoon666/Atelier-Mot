@@ -7,7 +7,7 @@
   "theme_color": "#761c2a",
   "icons": [
     {
-      "src": "atelier-mot-icon.jpeg",
+      "src": "atelier-mot-icon-full.png",
       "sizes": "512x512",
       "type": "image/jpeg"
     }
