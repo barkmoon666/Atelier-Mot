@@ -3,13 +3,14 @@
   "short_name": "Atelier Mot",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#faf4ea",
+  "background_color": "#f3eee2",
   "theme_color": "#761c2a",
   "icons": [
     {
       "src": "atelier-mot-icon-full.png",
       "sizes": "512x512",
-      "type": "image/jpeg"
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
